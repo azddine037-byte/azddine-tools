@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://azddine-tools.vercel.app/sitemap.xml
+Sitemap: https://azddine037-byte.github.io/azddine-tools/sitemap.xml
