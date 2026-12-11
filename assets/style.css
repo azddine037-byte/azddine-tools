@@ -157,7 +157,8 @@ input[type="search"] {
 .cardlink { color: var(--brand); font-weight: 700; text-decoration: none; font-size: 14px; }
 .cardlink:hover { text-decoration: underline; }
 .catsec { margin-top: 44px; }
-.catsec > h2 { display: flex; align-items: center; gap: 10px; }
+.catsec > h2 { display: block; }
+.catsec > h2 .count { display: inline-block; margin-inline-start: 8px; }
 .catsec > h2 .count { color: var(--text-3); font-size: 14px; font-weight: 400; }
 .alltools { margin-top: 20px; font-size: 14.5px; }
 .alltools a { color: var(--brand); text-decoration: none; font-weight: 700; }
