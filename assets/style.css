@@ -409,3 +409,4 @@ footer small { font-size: 12px; color: var(--text-3); letter-spacing: 0; }
   .ped h2 { font-size: 19px; }
   .ped p, .ped li { font-size: 15px; }
 }
+.tool-page .lim { border-inline-start: 3px solid var(--line-2); padding-inline-start: 14px; color: var(--text-2); }
