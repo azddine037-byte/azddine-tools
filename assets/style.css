@@ -397,3 +397,15 @@ footer small { font-size: 12px; color: var(--text-3); letter-spacing: 0; }
   .pcard p { font-size: 13.5px; line-height: 1.65; }
   .pcard .pcount { font-size: 12.5px; }
 }
+
+/* editorial block on a platform page */
+.ped { margin-top: 26px; max-width: 54em; }
+.ped h2 { margin: 0 0 12px; font-size: 22px; }
+.ped p { color: var(--text-2); margin: 0 0 14px; }
+.ped ul { margin: 16px 0 0; padding-inline-start: 20px; }
+.ped li { color: var(--text-2); margin-bottom: 8px; }
+@media (max-width: 640px) {
+  .ped { margin-top: 20px; }
+  .ped h2 { font-size: 19px; }
+  .ped p, .ped li { font-size: 15px; }
+}
