@@ -70,6 +70,8 @@
   };
 
   var PLAT = null;
+  var CUR = null;
+  function out() { return CUR ? $('.js-result', CUR) : $('.js-result'); }
   var PLAT_LIMITS = {
     yt: [['عنوان الفيديو', 100], ['وصف الفيديو', 5000]],
     tt: [['الوصف', 2200]],
@@ -235,7 +237,7 @@
           '<label class="check"><input id="keep" type="checkbox" checked> ' + T.keep + '</label>';
       },
       run: function () {
-        var file = $('#file').files[0], res = $('#result');
+        var file = $('#file').files[0], res = out();
         if (!file) return T.choosefile;
         var im = new Image(), url = URL.createObjectURL(file);
         im.onload = function () {
@@ -593,6 +595,7 @@
 
   function render(container, id, platform) {
     PLAT = platform || null;
+    CUR = container;
     var t = TOOLS[id];
     if (!t) { container.innerHTML = '<p class="hint">—</p>'; return; }
     container.innerHTML = '<div class="form">' + t.form() +
