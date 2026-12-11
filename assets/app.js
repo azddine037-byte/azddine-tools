@@ -69,6 +69,16 @@
     ideasLabel: 'Ideas', ideasIntro: 'Ten angles:', copyHint: 'Pick one and edit it before publishing.'
   };
 
+  var PLAT = null;
+  var PLAT_LIMITS = {
+    yt: [['عنوان الفيديو', 100], ['وصف الفيديو', 5000]],
+    tt: [['الوصف', 2200]],
+    ig: [['الوصف', 2200], ['البايو', 150]],
+    fb: [['المنشور', 63206]],
+    x: [['المنشور', 280]],
+    li: [['المنشور', 3000], ['العنوان المهني', 220]]
+  };
+
   function $(s, r) { return (r || document).querySelector(s); }
   function val(id) { var e = $('#' + id); return e ? e.value : ''; }
   function num(id) { return Number(val(id)); }
@@ -328,7 +338,7 @@
     hashtags: {
       btn: T.gen,
       form: function () { return field(T.topic, 'tp') + select(T.platform, 'pf', platOpts()) + field(T.count, 'n', 'number'); },
-      init: function () { $('#n').value = 8; },
+      init: function () { $('#n').value = 8; if (PLAT && $('#pf')) $('#pf').value = PLAT; },
       run: function () {
         var tp = clean(val('tp')) || (AR ? 'موضوعك' : 'your topic');
         var n = Math.max(3, Math.min(15, num('n') || 8));
@@ -453,7 +463,7 @@
       form: function () { return area(T.text, 'txt'); },
       run: function () {
         var t = val('txt'), n = t.length;
-        var lim = [['X', 280], ['Instagram', 2200], ['Facebook', 63206], ['TikTok', 2200], ['YouTube title', 100], ['YouTube description', 5000], ['LinkedIn', 3000]];
+        var lim = PLAT ? PLAT_LIMITS[PLAT] : [['X', 280], ['Instagram', 2200], ['Facebook', 63206], ['TikTok', 2200], ['YouTube title', 100], ['YouTube description', 5000], ['LinkedIn', 3000]];
         var names = AR ? { 'X': 'إكس', 'Instagram': 'إنستغرام', 'Facebook': 'فيسبوك', 'TikTok': 'تيك توك', 'YouTube title': 'عنوان يوتيوب', 'YouTube description': 'وصف يوتيوب', 'LinkedIn': 'لينكدإن' } : {};
         var out = [(AR ? 'الأحرف: ' : 'Characters: ') + n, (AR ? 'بدون مسافات: ' : 'Without spaces: ') + t.replace(/\s/g, '').length, ''];
         lim.forEach(function (x) {
@@ -552,19 +562,46 @@
         }[st];
         return list.map(function (b, i) { return (i + 1) + '. ' + b + '  (' + b.length + ')'; }).join('\n\n');
       }
+    },
+    thumbidea: {
+      btn: T.gen,
+      form: function () { return field(T.topic, 'tp'); },
+      run: function () {
+        var tp = clean(val('tp')) || (AR ? 'موضوعك' : 'your topic');
+        var f = AR ? [
+          ['قبل / بعد', 'نصف الشاشة خام ونصفها بعد المعالجة', '«الفرق واضح»', 'محايد، بلا ابتسامة'],
+          ['وجه قريب', 'الوجه يملأ ثلث الصورة، والعين في الثلث الأعلى', '«ثلاثة أخطاء»', 'قلق خفيف'],
+          ['رقم كبير', 'رقم ضخم في الوسط وخلفية داكنة', '«7 إعدادات»', 'بلا وجه'],
+          ['مقارنة', 'شيئان متقابلان وسهم بينهما', '«أيهما أفضل؟»', 'حياد'],
+          ['لقطة شاشة', 'واجهة حقيقية مع دائرة حمراء على الموضع المهم', '«هنا المشكلة»', 'بلا وجه'],
+          ['أيقونة بسيطة', 'أيقونة واحدة كبيرة وخلفية بلون واحد', 'كلمة واحدة', 'بلا وجه']
+        ] : [
+          ['Before / after', 'Split screen, raw on one side', '"Clear difference"', 'Neutral'],
+          ['Close face', 'Face fills a third of the frame', '"Three mistakes"', 'Slight worry'],
+          ['Big number', 'One huge number on a dark background', '"7 settings"', 'No face'],
+          ['Comparison', 'Two subjects, one arrow between them', '"Which is better?"', 'Neutral'],
+          ['Screenshot', 'Real interface with the key spot circled', '"Here it is"', 'No face'],
+          ['Simple icon', 'One large icon, single background colour', 'One word', 'No face']
+        ];
+        return (AR ? 'أفكار لموضوع: ' : 'Ideas for: ') + tp + '\n\n' + f.map(function (x, i) {
+          return (i + 1) + '. ' + x[0] + '\n   ' + (AR ? 'التكوين: ' : 'Layout: ') + x[1] +
+            '\n   ' + (AR ? 'النص: ' : 'Text: ') + x[2] + '\n   ' + (AR ? 'التعبير: ' : 'Expression: ') + x[3];
+        }).join('\n\n');
+      }
     }
   };
 
-  function render(container, id) {
+  function render(container, id, platform) {
+    PLAT = platform || null;
     var t = TOOLS[id];
     if (!t) { container.innerHTML = '<p class="hint">—</p>'; return; }
     container.innerHTML = '<div class="form">' + t.form() +
-      '<button class="btn btn-primary" id="run" type="button">' + t.btn + '</button>' +
-      '<div class="result" id="result" aria-live="polite">' + T.result + '</div></div>';
+      '<button class="btn btn-primary js-run" type="button">' + t.btn + '</button>' +
+      '<div class="result js-result" aria-live="polite">' + T.result + '</div></div>';
     if (t.init) t.init();
-    $('#run', container).addEventListener('click', function () {
+    $('.js-run', container).addEventListener('click', function () {
       var out = t.run();
-      if (out !== null && out !== undefined) $('#result', container).textContent = out;
+      if (out !== null && out !== undefined) $('.js-result', container).textContent = out;
     });
   }
 
@@ -573,8 +610,9 @@
     var menu = $('#menu'), nav = $('#nav');
     if (menu && nav) menu.addEventListener('click', function () { nav.classList.toggle('open'); });
 
-    var box = document.querySelector('[data-tool-page]');
-    if (box) render(box, box.getAttribute('data-tool-page'));
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tool-page]'), function (box) {
+      render(box, box.getAttribute('data-tool-page'), box.getAttribute('data-platform'));
+    });
 
     var grid = $('#grid');
     if (grid) {
