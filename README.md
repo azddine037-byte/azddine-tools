@@ -78,6 +78,11 @@ Never commit the token, and never put it in a tracked file.
 **The trap:** because both hosts serve `main`, pushing a Vercel-canonical build to `main` gives
 Vercel correct canonicals and breaks every canonical and hreflang on GitHub Pages. Never do that.
 
+**Status: the Vercel host flip is on hold.** Both hosts are free subdomains, so the swap does not
+improve approvability, and because Vercel auto-deploys `main` the flip would break every canonical
+and hreflang on GitHub Pages for no gain. The site stays canonical on github.io. The improvement
+worth doing instead is a custom domain, not a second free subdomain.
+
 ### Flipping the canonical host to Vercel (only if the user asks for it)
 
 1. Build the Vercel variant (commands above).
