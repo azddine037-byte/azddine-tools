@@ -27,6 +27,7 @@ CANON_CLEAN = os.environ.get("CANON_CLEAN", "1") == "1"
 OUT = os.environ.get("OUT", "/tmp/site/azddine-tools")
 LAST_MOD = "2026-12-11"
 VERIFY = "pAV99ZoF2zuJjifKEMo0UAmSX6yXz7gntvWcQgp_ZBE"
+VERIFY2 = "HjfSfieE9qyni6Vrm0CRE0kW7uZ67JsUZQASVC-BUKc"
 GA = ('<script async src="https://www.googletagmanager.com/gtag/js?id=G-EHTMB01YTV"></script>'
       "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
       "gtag('js',new Date());gtag('config','G-EHTMB01YTV');</script>")
@@ -242,6 +243,7 @@ def head(lang, title, desc, path_ar, path_en=None, extra="", kind="website"):
            if lang == "ar" else "")
     return ("<head><meta charset=\"utf-8\">"
             f"<meta name=\"google-site-verification\" content=\"{VERIFY}\">"
+            f"<meta name=\"google-site-verification\" content=\"{VERIFY2}\">"
             "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
             f"<title>{esc(title)}</title><meta name=\"description\" content=\"{esc(desc)}\">"
             "<meta name=\"robots\" content=\"index,follow,max-image-preview:large\">"
