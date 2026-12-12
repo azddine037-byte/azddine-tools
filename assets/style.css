@@ -410,3 +410,19 @@ footer small { font-size: 12px; color: var(--text-3); letter-spacing: 0; }
   .ped p, .ped li { font-size: 15px; }
 }
 .tool-page .lim { border-inline-start: 3px solid var(--line-2); padding-inline-start: 14px; color: var(--text-2); }
+
+/* ---------- phone: comfortable touch targets and readable small text ---------- */
+@media (max-width: 640px) {
+  #menu { width: 44px; height: 44px; display: grid; place-items: center; font-size: 24px; line-height: 1; margin-inline-start: 6px; }
+  #nav a { display: flex; align-items: center; width: 100%; min-height: 44px; }
+  #nav a.lang { justify-content: center; min-height: 40px; }
+  footer div { gap: 0 14px; }
+  footer a { display: inline-flex; align-items: center; min-height: 44px; }
+  .cardlink { display: inline-flex; align-items: center; min-height: 44px; }
+  .grid h3 a, .guidegrid h2 a, .guidegrid h3 a { display: inline-block; padding-block: 3px; }
+  .crumbs a { display: inline-flex; align-items: center; min-height: 34px; }
+  .rel, .badge, .pbadge { min-height: 36px; display: inline-flex; align-items: center; }
+  .pcard p { font-size: 14.5px; }
+  .pcard .pcount { font-size: 13px; }
+  .toolnote { font-size: 14px; }
+}
