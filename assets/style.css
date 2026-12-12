@@ -425,6 +425,8 @@ footer small { font-size: 12px; color: var(--text-3); letter-spacing: 0; }
   .pcard p { font-size: 14.5px; }
   .pcard .pcount { font-size: 13px; }
   .toolnote { font-size: 14px; }
+  .hero.compact { padding-top: 28px; }
+  html { scroll-padding-top: 78px; }
   .alltools a, .toolnote a { display: inline-flex; align-items: center; min-height: 44px; }
   .logo { min-height: 44px; }
 }
