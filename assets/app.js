@@ -85,7 +85,32 @@
   function val(id) { var e = $('#' + id); return e ? e.value : ''; }
   function num(id) { return Number(val(id)); }
   function f2(n) { return isFinite(n) ? n.toFixed(2) : '—'; }
-  function field(label, id, type) { return '<label>' + label + '<input id="' + id + '" type="' + (type || 'text') + '"></label>'; }
+  function field(label, id, type) {
+    var t = type || 'text';
+    return '<label>' + label + '<input id="' + id + '" type="' + t + '"' + (t === 'number' ? ' min="0" step="any"' : '') + '></label>';
+  }
+  /* No result from empty fields or impossible numbers: say what is missing instead. */
+  function emptyMsg() {
+    return AR ? 'أدخل كل القيم أولاً: الحاسبة لا تعطي نتيجة بخانات فارغة.'
+              : 'Fill in every field first: the calculator does not guess missing values.';
+  }
+  function negMsg() {
+    return AR ? 'القيم السالبة غير مقبولة هنا. أدخل صفراً أو رقماً أكبر.'
+              : 'Negative values are not accepted here. Enter zero or a larger number.';
+  }
+  function need(ids, allowNeg) {
+    for (var i = 0; i < ids.length; i++) {
+      var raw = String(val(ids[i])).trim();
+      if (raw === '' || !isFinite(Number(raw))) return emptyMsg();
+      if (!allowNeg && Number(raw) < 0) return negMsg();
+    }
+    return '';
+  }
+  function junk(x) { return !/[\p{L}\p{N}]/u.test(x || ''); }
+  function junkMsg() {
+    return AR ? 'اكتب موضوعاً حقيقياً: حروف أو أرقام، لا رموز فقط.'
+              : 'Type a real topic with letters or numbers, not just symbols.';
+  }
   function area(label, id) { return '<label>' + label + '<textarea id="' + id + '"></textarea></label>'; }
   function select(label, id, opts) {
     return '<label>' + label + '<select id="' + id + '">' + opts.map(function (o) {
@@ -141,7 +166,9 @@
     reading: {
       btn: T.calc, form: function () { return area(T.text, 'txt'); },
       run: function () {
-        var w = val('txt').trim().split(/\s+/).filter(Boolean).length;
+        var t = val('txt').trim();
+        var w = t ? t.split(/\s+/).filter(Boolean).length : 0;
+        if (!w) return AR ? 'أدخل نصاً أولاً: لا يوجد وقت قراءة لنص فارغ.' : 'Type some text first: an empty text has no reading time.';
         return w + ' ' + T.wordsN + '\n' + (AR ? 'حوالي ' : 'About ') + Math.max(1, Math.ceil(w / 200)) + ' ' + T.minutes;
       }
     },
@@ -150,27 +177,43 @@
       form: function () { return field(T.length, 'len', 'number') + '<label class="check"><input id="sym" type="checkbox" checked> ' + T.symbols + '</label>'; },
       init: function () { $('#len').value = 16; },
       run: function () {
-        var len = Math.min(64, Math.max(8, num('len') || 16));
+        var raw = String(val('len')).trim(), asked = raw === '' ? NaN : Number(raw);
+        var len = isFinite(asked) ? Math.min(64, Math.max(8, Math.round(asked))) : 16;
+        var note = '';
+        if (!isFinite(asked)) {
+          note = AR ? 'لم تحدد طولاً صالحاً، فاستعملنا ' + len + ' حرفاً (المدى 8 إلى 64).\n'
+                    : 'No valid length was given, so we used ' + len + ' characters (range 8 to 64).\n';
+        } else if (asked < 8 || asked > 64) {
+          note = AR ? 'الطول المطلوب ' + asked + ' خارج المدى 8 إلى 64، فاستعملنا ' + len + '.\n'
+                    : 'The requested length ' + asked + ' is outside 8 to 64, so we used ' + len + '.\n';
+        }
         var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789' + ($('#sym').checked ? '!@#$%&*_-+=' : '');
         var a = new Uint32Array(len);
         crypto.getRandomValues(a);
-        return Array.prototype.map.call(a, function (x) { return chars[x % chars.length]; }).join('');
+        return note + Array.prototype.map.call(a, function (x) { return chars[x % chars.length]; }).join('');
       }
     },
     percentage: {
       btn: T.calc, form: function () { return field(T.pct, 'p', 'number') + field(T.num, 'v', 'number'); },
-      run: function () { return num('p') + '% × ' + num('v') + ' = ' + f2(num('p') * num('v') / 100); }
+      run: function () {
+        var e = need(['p', 'v']); if (e) return e;
+        return num('p') + '% × ' + num('v') + ' = ' + f2(num('p') * num('v') / 100);
+      }
     },
     discount: {
       btn: T.calc, form: function () { return field(T.price, 'p', 'number') + field(T.disc, 'd', 'number'); },
       run: function () {
+        var e = need(['p', 'd']); if (e) return e;
         var p = num('p'), d = num('d');
+        if (d > 100) return AR ? 'نسبة الخصم لا تتجاوز 100%: لا يوجد خصم أكبر من السعر كله.'
+                               : 'A discount cannot be more than 100%: nothing costs less than zero.';
         return T.discount + ': ' + f2(p * d / 100) + '\n' + T.final + ': ' + f2(p * (1 - d / 100));
       }
     },
     profit: {
       btn: T.calc, form: function () { return field(T.revenue, 'r', 'number') + field(T.cost, 'c', 'number'); },
       run: function () {
+        var e = need(['r', 'c']); if (e) return e;
         var r = num('r'), c = num('c'), p = r - c;
         return T.profit + ': ' + f2(p) + '\n' + T.margin + ': ' + (r ? f2(p / r * 100) : '0.00') + '%';
       }
@@ -179,6 +222,7 @@
       btn: T.calc,
       form: function () { return field(T.vatprice, 'p', 'number') + field(T.vatrate, 'r', 'number') + select(T.vatmode, 'mode', [['add', T.add], ['remove', T.remove]]); },
       run: function () {
+        var e = need(['p', 'r']); if (e) return e;
         var p = num('p'), r = num('r') / 100;
         if (val('mode') === 'add') return T.vat + ': ' + f2(p * r) + '\n' + T.total + ': ' + f2(p * (1 + r));
         return T.net + ': ' + f2(p / (1 + r)) + '\n' + T.vat + ': ' + f2(p - p / (1 + r));
@@ -188,8 +232,9 @@
       btn: T.calc,
       form: function () { return field(T.loanamt, 'p', 'number') + field(T.rate, 'r', 'number') + field(T.years, 'y', 'number'); },
       run: function () {
+        var e = need(['p', 'r', 'y']); if (e) return e;
         var p = num('p'), r = num('r') / 1200, m = num('y') * 12;
-        if (!m) return '—';
+        if (!m) return AR ? 'أدخل مدة القرض بالسنوات، أكبر من صفر.' : 'Enter a loan term in years, greater than zero.';
         var v = r ? p * r / (1 - Math.pow(1 + r, -m)) : p / m;
         return T.monthly + ': ' + f2(v) + '\n' + T.total + ': ' + f2(v * m);
       }
@@ -198,6 +243,7 @@
       btn: T.calc,
       form: function () { return field(T.start, 'p', 'number') + field(T.rate, 'r', 'number') + field(T.years, 'y', 'number') + field(T.contrib, 'a', 'number'); },
       run: function () {
+        var e = need(['p', 'r', 'y', 'a']); if (e) return e;
         var v = num('p'), r = num('r') / 100, y = Math.min(100, num('y')), a = num('a');
         for (var i = 0; i < y; i++) v = v * (1 + r) + a;
         return T.fv + ': ' + f2(v) + '\n' + T.paid + ': ' + f2(num('p') + a * y);
@@ -210,8 +256,15 @@
           ['km', T.u_km], ['mi', T.u_mi], ['kg', T.u_kg], ['lb', T.u_lb],
           ['cm', T.u_cm], ['in', T.u_in], ['cf', T.u_cf], ['fc', T.u_fc]]);
       },
+      init: function () {
+        var u = $('#u');
+        function fix() { var f = $('#v'); if (f) f.min = (u.value === 'cf' || u.value === 'fc') ? '-1000' : '0'; }
+        if (u) { u.addEventListener('change', fix); fix(); }
+      },
       run: function () {
-        var v = num('v'), k = val('u');
+        var k = val('u'), temp = (k === 'cf' || k === 'fc');
+        var e = need(['v'], temp); if (e) return e;
+        var v = num('v');
         var fn = {
           km: function (x) { return x * 0.621371; }, mi: function (x) { return x / 0.621371; },
           kg: function (x) { return x * 2.20462; }, lb: function (x) { return x / 2.20462; },
@@ -264,6 +317,7 @@
       btn: T.gen,
       form: function () { return field(T.keyword, 'kw'); },
       run: function () {
+        if (junk(val('kw'))) return junkMsg();
         var k = clean(val('kw')) || (AR ? 'موضوعك' : 'your topic');
         var f = AR ? [
           'كيف تبدأ في ' + k + ' في خمس دقائق',
@@ -298,6 +352,7 @@
       btn: T.build,
       form: function () { return field(T.vtitle, 'vt') + field(T.duration, 'dur', 'number'); },
       run: function () {
+        if (junk(val('vt'))) return junkMsg();
         var vt = clean(val('vt')) || (AR ? 'عنوان الفيديو' : 'Your video');
         var dur = Math.max(1, Math.min(180, num('dur') || 10));
         var total = dur * 60;
@@ -318,6 +373,7 @@
       btn: T.build,
       form: function () { return field(T.topic, 'tp') + field(T.seconds, 'sec', 'number'); },
       run: function () {
+        if (junk(val('tp'))) return junkMsg();
         var tp = clean(val('tp')) || (AR ? 'موضوعك' : 'your topic');
         var sec = Math.max(15, Math.min(1800, num('sec') || 60));
         var a = Math.round(sec * 0.08), b = Math.round(sec * 0.12), c = Math.round(sec * 0.60);
@@ -342,6 +398,7 @@
       form: function () { return field(T.topic, 'tp') + select(T.platform, 'pf', platOpts()) + field(T.count, 'n', 'number'); },
       init: function () { $('#n').value = 8; if (PLAT && $('#pf')) $('#pf').value = PLAT; },
       run: function () {
+        if (junk(val('tp'))) return junkMsg();
         var tp = clean(val('tp')) || (AR ? 'موضوعك' : 'your topic');
         var n = Math.max(3, Math.min(15, num('n') || 8));
         var pf = val('pf');
@@ -367,6 +424,7 @@
       btn: T.gen,
       form: function () { return field(T.topic, 'tp'); },
       run: function () {
+        if (junk(val('tp'))) return junkMsg();
         var tp = clean(val('tp')) || (AR ? 'موضوعك' : 'your topic');
         var base = tagify(tp), w = tp.split(/\s+/)[0] || base;
         var L = AR ? [
@@ -386,6 +444,7 @@
       btn: T.gen,
       form: function () { return field(T.seed, 'sd'); },
       run: function () {
+        if (junk(val('sd'))) return junkMsg();
         var k = clean(val('sd')) || (AR ? 'موضوعك' : 'your topic');
         var rows = AR ? [
           ['تعلّم', ['كيف أبدأ في ' + k, 'كيف أتعلّم ' + k + ' من الصفر', 'أساسيات ' + k + ' للمبتدئين']],
@@ -403,6 +462,7 @@
       btn: T.gen,
       form: function () { return field(T.niche, 'nc'); },
       run: function () {
+        if (junk(val('nc'))) return junkMsg();
         var k = clean(val('nc')) || (AR ? 'مجالك' : 'your niche');
         var f = AR ? [
           ['تعليمي', 'خطوات ' + k + ' من البداية إلى النتيجة'],
@@ -427,6 +487,7 @@
       btn: T.gen,
       form: function () { return field(T.subject, 'sb'); },
       run: function () {
+        if (junk(val('sb'))) return junkMsg();
         var s = clean(val('sb')) || (AR ? 'موضوعك' : 'your subject');
         if (!AR) {
           return '1) ' + s + ' in one line.\n\n2) ' + s + ' explained in three lines, with who it is for and what it solves.\n\n3) Full version: what ' + s + ' includes, who it suits, and one next step.';
@@ -443,6 +504,7 @@
       run: function () {
         var h = clean(val('hl'));
         if (!h) return AR ? 'اكتب عنواناً أولاً.' : 'Type a headline first.';
+        if (junk(h)) return junkMsg();
         var len = h.length, score = 0, notes = [];
         score += len <= 60 ? 25 : (len <= 80 ? 12 : 0);
         notes.push((AR ? 'الطول: ' : 'Length: ') + len + ' ' + (len <= 60 ? (AR ? '(مناسب)' : '(good)') : (AR ? '(طويل، يُقطع)' : '(long, will be cut)')));
@@ -482,13 +544,30 @@
           field(T.shares, 's', 'number') + field(T.reach, 'r', 'number');
       },
       run: function () {
+        var e = need(['f', 'l', 'c', 's']); if (e) return e;
         var f = num('f'), l = num('l'), c = num('c'), s = num('s'), r = num('r');
         var tot = l + c + s;
-        var byF = f ? (tot / f * 100) : 0;
-        var out = [(AR ? 'التفاعلات: ' : 'Interactions: ') + tot,
-                   (AR ? 'من المتابعين: ' : 'By followers: ') + f2(byF) + '%'];
-        if (r) out.push((AR ? 'من الوصول: ' : 'By reach: ') + f2(tot / r * 100) + '%');
-        return out.join('\n');
+        var lines = [(AR ? 'التفاعلات: ' : 'Interactions: ') + tot];
+        if (f <= 0) {
+          lines.push(AR ? 'من المتابعين: لم تُحسب. عدد المتابعين صفر، والنسبة منه بلا معنى؛ أدخل العدد الحقيقي.'
+                        : 'By followers: not calculated. With zero followers the rate means nothing; enter the real number.');
+        } else {
+          var byF = tot / f * 100;
+          lines.push((AR ? 'من المتابعين: ' : 'By followers: ') + f2(byF) + '%');
+          if (byF > 100) lines.push(AR ? 'تحذير: النسبة فوق 100%. التفاعلات أكثر من عدد المتابعين، وهذا يحدث عادةً في حساب جديد أو فترة طويلة أو أرقام من مصادر مختلفة. تحقق من الأرقام قبل أن تنشر النسبة.'
+                                       : 'Warning: this is above 100%. Interactions exceed followers, which usually means a new account, a long window, or numbers from different sources. Check the figures before quoting the rate.');
+        }
+        if (String(val('r')).trim() !== '') {
+          if (r > 0) {
+            var byR = tot / r * 100;
+            lines.push((AR ? 'من الوصول: ' : 'By reach: ') + f2(byR) + '%');
+            if (byR > 100) lines.push(AR ? 'تحذير: التفاعلات أكثر من الوصول، وهو غير ممكن عادةً. تأكد أن الوصول هو عدد الحسابات التي رأت المنشور.'
+                                         : 'Warning: interactions exceed reach, which is normally impossible. Make sure reach is the number of accounts that saw the post.');
+          } else {
+            lines.push(AR ? 'من الوصول: لم تُحسب. الوصول صفر.' : 'By reach: not calculated. Reach is zero.');
+          }
+        }
+        return lines.join('\n');
       }
     },
     besttime: {
@@ -538,6 +617,7 @@
       btn: T.gen,
       form: function () { return field(T.niche2, 'nc') + field(T.benefit, 'bn') + field(T.cta, 'ct'); },
       run: function () {
+        if (junk(val('nc'))) return junkMsg();
         var nc = clean(val('nc')) || (AR ? 'تخصصك' : 'your niche');
         var bn = clean(val('bn')) || (AR ? 'فائدة واضحة' : 'a clear benefit');
         var ct = clean(val('ct')) || (AR ? 'الرابط في الوصف' : 'link below');
@@ -555,6 +635,7 @@
       btn: T.gen,
       form: function () { return field(T.niche2, 'nc') + select(T.style2, 'st', [['direct', AR ? 'مباشر' : 'Direct'], ['warm', AR ? 'ودود' : 'Warm'], ['question', AR ? 'سؤال' : 'Question']]); },
       run: function () {
+        if (junk(val('nc'))) return junkMsg();
         var nc = clean(val('nc')) || (AR ? 'تخصصك' : 'your niche');
         var st = val('st');
         var list = {
@@ -569,6 +650,7 @@
       btn: T.gen,
       form: function () { return field(T.topic, 'tp'); },
       run: function () {
+        if (junk(val('tp'))) return junkMsg();
         var tp = clean(val('tp')) || (AR ? 'موضوعك' : 'your topic');
         var f = AR ? [
           ['قبل / بعد', 'نصف الشاشة خام ونصفها بعد المعالجة', '«الفرق واضح»', 'محايد، بلا ابتسامة'],
