@@ -430,3 +430,10 @@ footer small { font-size: 12px; color: var(--text-3); letter-spacing: 0; }
   .alltools a, .toolnote a { display: inline-flex; align-items: center; min-height: 44px; }
   .logo { min-height: 44px; }
 }
+
+/* article tables (guides) */
+.article table, .tablewrap table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 15px; }
+.article th, .article td, .tablewrap th, .tablewrap td { border: 1px solid var(--line-2); padding: 9px 11px; text-align: right; vertical-align: top; line-height: 1.6; }
+.article th, .tablewrap th { background: var(--surface); color: var(--text-3); font-weight: 600; }
+.tablewrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 16px 0; }
+.tablewrap table { margin: 0; min-width: 520px; }
